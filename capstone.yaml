@@ -1,0 +1,17 @@
+name: flyrank-capstone-metering-billing
+run: docker compose up --build -d
+seed: docker compose exec api python -m scripts.seed
+test: docker compose exec api pytest -q
+base_url: http://localhost:8000
+auth:
+  header: X-API-Key
+  demo_keys:            # created by the seed step (demo-only, not secrets)
+    acme: mk_demo_acme
+    globex: mk_demo_globex
+    initech: mk_demo_initech   # pre-loaded to 999/1000 API calls for the boundary probe
+endpoints:
+  - GET /health
+  - POST /v1/generate          # billable; requires Idempotency-Key header (alias: POST /generate)
+  - GET /v1/usage              # used / limit / cost for this month (alias: GET /usage)
+  - POST /v1/billing/checkout  # returns a Stripe test-mode Checkout URL
+  - POST /webhooks/stripe      # Stripe-signed webhooks only
